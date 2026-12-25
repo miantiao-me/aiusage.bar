@@ -33,7 +33,7 @@ export async function fetchWithTimeout(
   init.signal?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
+    const response = await fetch(url, { ...init, redirect: "manual", signal: controller.signal });
     // Read the body inside the timeout window so stalled streams cannot hang forever.
     const body = await response.arrayBuffer();
     return new Response(body.byteLength ? body : null, {
