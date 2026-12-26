@@ -297,10 +297,15 @@ export function panel(
   const shell = {
     preferredWidth: width,
     ...(height !== null ? { preferredHeight: height } : {}),
+    alignItems: "center",
     tw: "size-full min-w-0 min-h-0 bg-background text-text",
     ...extraProps,
   };
-  const body = h("Column", { safeArea: true, tw: "size-full min-w-0 min-h-0" }, ...children);
+  const body = h(
+    "Column",
+    { safeArea: true, maxWidth: 560, tw: "size-full min-w-0 min-h-0" },
+    ...children,
+  );
   if (!look) return h("Column", shell, body);
   return h("Themed", { theme: prefersDark() ? look.dark : look.light, ...shell }, body);
 }

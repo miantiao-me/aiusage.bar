@@ -43,7 +43,28 @@ test("shows all four built-in providers while loading", () => {
   appearance.dispatchEvent(new Event("change"));
   const dark = renderPanel("en");
   assert.equal(nodes(dark).find((n) => n.type === "Themed")?.props?.theme, "vantablack");
-  const body = text(tree);
+  const scroll = nodes(tree).find((n) => n.type === "Scroll");
+  assert.ok(scroll);
+  assert.ok(nodes(scroll).some((n) => n.props?.key === "quota-summary"));
+  const groups = nodes(scroll).filter((n) =>
+    ["claude", "codex", "gemini", "grok"].includes(String(n.props?.key)),
+  );
+  assert.equal(groups.length, 4);
+  const listHeight = groups.reduce((height, group) => {
+    assert.ok(Array.isArray(group.props?.padding));
+    const [top, , bottom] = group.props.padding;
+    return (
+      height +
+      1 +
+      top +
+      bottom +
+      nodes(group)
+        .filter((n) => n.type === "Row")
+        .reduce((sum, row) => sum + Number(row.props?.height), 0)
+    );
+  }, 0);
+  assert.ok(49 + 106 + 44 + listHeight <= Number(tree.props?.preferredHeight));
+  const body = text(scroll);
   for (const name of ["Claude", "Codex", "Gemini", "Grok"]) assert.ok(body.includes(name));
   assert.match(text(widgetView("en").small), /Reading usage/);
   const refreshBtn = nodes(tree).find(
@@ -435,6 +456,7 @@ test("renders 0.4.1 MenuItem cascading submenu, 100%->0% trends, display mode sw
   state.setCanSubmenuForTest(false);
   click(nodes(renderPanel("en")).find((n) => n.props?.key === "open-detail:claude")!);
   const fallbackDetail = renderPanel("en");
+  assert.equal(fallbackDetail.props?.preferredHeight, 520);
   assert.match(text(fallbackDetail), /Past cycles left/);
   click(find(fallbackDetail, "Back"));
   assert.equal(state.page.kind, "home");
@@ -525,10 +547,10 @@ test("renders rich tray.content, respects forecast confidence threshold, keeps s
   assert.equal(claudeFc?.runsOutAt, undefined);
 
   // 2. Main panel keeps stable provider block order (Claude before Codex despite
-  //    Codex being 92% in topbar verdict), omits preferredHeight (FitContent),
+  //    Codex being 92% in topbar verdict), uses a stable height,
   //    and attaches contextMenu to provider rows.
   const home = renderPanel("en");
-  assert.equal(home.props?.preferredHeight, undefined);
+  assert.equal(home.props?.preferredHeight, 520);
   const homeScroll = nodes(home).find((n) => n.type === "Scroll");
   assert.ok(homeScroll);
   const scrollTw = typeof homeScroll.props?.tw === "string" ? homeScroll.props.tw : "";
@@ -571,6 +593,14 @@ test("renders rich tray.content, respects forecast confidence threshold, keeps s
   // 3. Rich tray.content packs connected providers horizontally: [brand icon] + stacked 5h/7d numbers.
   const richTray = trayView("en");
   assert.match(richTray.title, /Codex 92%/);
+  for (const lang of ["en", "zh"] as const) {
+    const entries = trayView(lang).menu.filter((m) => !("separator" in m && m.separator));
+    assert.deepEqual(
+      entries.map((m) => m.id),
+      ["add-relay", "show-remaining", "open-claude", "open-codex"],
+    );
+    for (const entry of entries) assert.match(entry.icon ?? "", /^ri:/);
+  }
   assert.ok(!richTray.menu.some((m) => "label" in m && m.label === "Refresh"));
   assert.ok(richTray.content);
   assert.equal(richTray.content.props?.height, 22);
@@ -727,6 +757,8 @@ test("places safeArea inside Themed, gates relay controls, compacts balance notc
   const inner = root.children?.[0] as import("../src/shared/kit.ts").VNode;
   assert.equal(inner.type, "Column");
   assert.equal(inner.props?.safeArea, true);
+  assert.equal(root.props?.alignItems, "center");
+  assert.equal(inner.props?.maxWidth, 560);
 
   // 2. canAddRelays gates header +, CmdOrCtrl+N shortcut, and tray menu item uniformly.
   Object.assign($metrix, { caniuse: async () => false, permissions: undefined });

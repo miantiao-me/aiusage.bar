@@ -1,4 +1,4 @@
-<bar protocol-version="0" min-app-version="0.6.0" id="aiusage" title="AI Usage" version="0.4.3" description="Track Claude, Codex, Gemini, Grok, and custom AI relays (sub2api, new-api/one-api, OpenRouter) in one view." icon="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22currentColor%22%3E%3Cpath%20d%3D%22M4.2%2015a8%208%200%201%201%2015.6%200%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%3Cpath%20d%3D%22M12%2012l3.6-2.8%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.4%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E" category="ai" refresh="5m" material="solid" open-mode="flyout" window-style="standard" widget="true" notch="true" pause-on-battery="true" homepage="https://github.com/miantiao-me/aiusage.bar" license="Apache-2.0">
+<bar protocol-version="0" min-app-version="0.6.0" id="aiusage" title="AI Usage" version="0.4.4" description="Track Claude, Codex, Gemini, Grok, and custom AI relays (sub2api, new-api/one-api, OpenRouter) in one view." icon="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22currentColor%22%3E%3Cpath%20d%3D%22M4.2%2015a8%208%200%201%201%2015.6%200%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%3Cpath%20d%3D%22M12%2012l3.6-2.8%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.4%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E" category="ai" refresh="5m" material="solid" open-mode="flyout" window-style="standard" widget="true" notch="true" pause-on-battery="true" homepage="https://github.com/miantiao-me/aiusage.bar" license="Apache-2.0">
   <locale lang="zh-Hans" title="AI 用量" description="一屏查看 Claude、Codex、Gemini、Grok 及自定义 AI 中转站（sub2api、new-api/one-api、OpenRouter）的额度与余额。" />
   <permissions>
     <network origin="https://api.anthropic.com" />
@@ -487,11 +487,13 @@ function panel(width, height, look, children, extraProps = {}) {
 	const shell = {
 		preferredWidth: width,
 		...height !== null ? { preferredHeight: height } : {},
+		alignItems: "center",
 		tw: "size-full min-w-0 min-h-0 bg-background text-text",
 		...extraProps
 	};
 	const body = h("Column", {
 		safeArea: true,
+		maxWidth: 560,
 		tw: "size-full min-w-0 min-h-0"
 	}, ...children);
 	if (!look) return h("Column", shell, body);
@@ -2797,6 +2799,15 @@ var RELAY_ICONS = {
 	generic: "globe"
 };
 var PANEL_WIDTH = 380;
+var PANEL_HEIGHT = 520;
+var PROVIDER_HEADER_HEIGHT = 30;
+var QUOTA_ROW_HEIGHT = 22;
+var PROVIDER_PADDING = [
+	2,
+	0,
+	3,
+	0
+];
 var SUBMENU_WIDTH = 356;
 var LOOK = {
 	light: "white",
@@ -3109,7 +3120,8 @@ function quotaRow(item, window, lang) {
 	const time = window.resetsAt ? compactTime(window.resetsAt) : "—";
 	const label = window.name ? shortWindowLabel(window, lang) : windowLabel(window, lang);
 	return h("Row", {
-		tw: "h-[26px] items-center gap-2 px-4 min-w-0",
+		height: QUOTA_ROW_HEIGHT,
+		tw: "items-center gap-2 px-4 min-w-0",
 		tooltip: [windowLabel(window, lang), windowTooltip(item, window, lang)].filter(Boolean).join(" · ")
 	}, T(label, { tw: "w-[62px] shrink-0 text-[11px] truncate" }), h("Column", { tw: "flex-1 min-w-0" }, usageBar(value, tone, paceTick(window))), T(pct(value), { tw: `w-[36px] font-mono text-right text-[12px] font-medium shrink-0 ${pctTextClass(tone)}` }), T(time, { tw: "w-[74px] font-mono text-right text-[10.5px] text-textMuted shrink-0 truncate" }));
 }
@@ -3443,7 +3455,7 @@ function detailSubmenu(item, lang) {
 	}, detailBody(item, selectedKey, lang))));
 }
 function renderDetailFallback(item, selectedKey, lang) {
-	return panel(PANEL_WIDTH, null, LOOK, [detailHeader(item, lang, true), h("Scroll", { tw: "grow min-h-0 w-full" }, detailBody(item, selectedKey, lang))], { shortcuts: {
+	return panel(PANEL_WIDTH, PANEL_HEIGHT, LOOK, [detailHeader(item, lang, true), h("Scroll", { tw: "grow min-h-0 w-full" }, detailBody(item, selectedKey, lang))], { shortcuts: {
 		Escape: closeDetail,
 		"CmdOrCtrl+R": () => {
 			if (item.kind === "relay" && item.relayId) refreshRelay(item.relayId);
@@ -3493,7 +3505,8 @@ function detailTrigger(item, lang, key, label, content, tooltip, withContextMenu
 		focusRingOffset: -2,
 		...tooltip && !canSubmenu ? { tooltip } : {},
 		...contextMenu ? { contextMenu } : {},
-		tw: "w-full px-2 py-1.5 rounded-md cursor-pointer hover:bg-text/5 active:bg-text/15 focus-visible:bg-text/10"
+		height: PROVIDER_HEADER_HEIGHT,
+		tw: "w-full justify-center px-2 rounded-md cursor-pointer hover:bg-text/5 active:bg-text/15 focus-visible:bg-text/10"
 	};
 	return canSubmenu ? h("MenuItem", {
 		...props,
@@ -3527,7 +3540,8 @@ function providerBlock(item, lang) {
 	}, detailTrigger(item, lang, `more:${item.id}`, t(lang, `另 ${hidden.length} 项`, `${hidden.length} more`), T(overflowLabel, { tw: "text-[11px] text-textMuted truncate min-w-0" }))) : null;
 	return h("Column", {
 		key: `provider-block:${item.id}`,
-		tw: "pt-1.5 pb-2 min-w-0"
+		padding: PROVIDER_PADDING,
+		tw: "min-w-0"
 	}, providerHeader(item, lang), ...windows.slice(0, limit).map((window) => quotaRow(item, window, lang)), overflowNode, ...extras.map((extra) => extraRow(item, extra, lang)));
 }
 function connectGuideRow(item, lang) {
@@ -3547,10 +3561,15 @@ function skeletonBlock() {
 	});
 	return h("Column", { tw: "min-w-0" }, ...items.flatMap((item) => [divider(0), h("Column", {
 		key: item.id,
-		tw: "px-4 pt-1.5 pb-2 min-w-0"
-	}, h("Row", { tw: "items-center h-[30px] gap-2" }, providerIcon(item, 16), T(item.name, { tw: "text-[13px] font-semibold" })), ...[0, 1].map((row) => h("Row", {
+		padding: PROVIDER_PADDING,
+		tw: "min-w-0"
+	}, h("Row", {
+		height: PROVIDER_HEADER_HEIGHT,
+		tw: "items-center px-4 gap-2"
+	}, providerIcon(item, 16), T(item.name, { tw: "text-[13px] font-semibold" })), ...[0, 1].map((row) => h("Row", {
 		key: String(row),
-		tw: "h-[26px] items-center gap-2"
+		height: QUOTA_ROW_HEIGHT,
+		tw: "items-center px-4 gap-2"
 	}, bone(62), bone("full"), bone(36), bone(74))))]));
 }
 function renderRelayForm(lang) {
@@ -3584,7 +3603,7 @@ function renderRelayForm(lang) {
 		onSubmit: submit
 	}));
 	const typeLabel = t(lang, "类型", "Type");
-	return panel(PANEL_WIDTH, isNewApi ? 530 : 470, LOOK, [
+	return panel(PANEL_WIDTH, PANEL_HEIGHT, LOOK, [
 		topbar(isEditing ? t(lang, "编辑中转站", "Edit relay") : t(lang, "添加中转站", "Add relay"), { text: relayHint(draft.type, lang) }, [], [iconButton("back", closeRelayForm, {
 			key: "relay-back",
 			tooltip: t(lang, "返回", "Back"),
@@ -3644,7 +3663,7 @@ function renderPanel(lang) {
 	const initialLoading = !shown.length && items.length > 0 && items.every((item) => item.status === "loading");
 	const blocks = shown.flatMap((item) => [divider(0), providerBlock(item, lang)]);
 	const hasTicks = shown.some((item) => item.windows.some((window) => paceTick(window) !== null));
-	return panel(PANEL_WIDTH, null, LOOK, [
+	return panel(PANEL_WIDTH, PANEL_HEIGHT, LOOK, [
 		topbar(t(lang, "AI 用量", "AI Usage"), null, [canAddRelays ? iconButton("plus", openAddRelay, {
 			key: "add-relay",
 			label: t(lang, "添加中转站", "Add relay"),
@@ -3656,9 +3675,7 @@ function renderPanel(lang) {
 			spin: loading
 		})], [], null, Icon("speed", 16, "text")),
 		divider(0),
-		initialLoading || shown.length ? quotaSummary(lang, initialLoading) : null,
-		initialLoading || shown.length ? quotaHeader(lang) : null,
-		h("Scroll", { tw: "grow min-h-0 w-full" }, initialLoading ? skeletonBlock() : shown.length ? h("Column", { tw: "min-w-0" }, ...blocks, hasTicks ? h("Column", { tw: "border-t border-border px-4 py-2" }, T(isRemainingMode() ? t(lang, "竖线表示本周期剩余时间比例", "Ticks show the share of time left in each cycle.") : t(lang, "竖线表示本周期已过去的时间比例", "Ticks show the share of time elapsed in each cycle."), { tw: "text-[11px] text-textMuted" })) : null) : h("Column", { tw: "pt-1 pb-2 min-w-0" }, T(t(lang, "连接方法", "How to connect"), { tw: "px-4 pt-1 pb-1.5 text-[11px] font-medium text-textMuted" }), ...unconnectedBuiltins.map((item) => connectGuideRow(item, lang)), canAddRelays ? h("Column", { tw: "pt-2.5 min-w-0" }, divider(), h("Box", {
+		h("Scroll", { tw: "grow min-h-0 w-full" }, initialLoading || shown.length ? quotaSummary(lang, initialLoading) : null, initialLoading || shown.length ? quotaHeader(lang) : null, initialLoading ? skeletonBlock() : shown.length ? h("Column", { tw: "min-w-0" }, ...blocks, hasTicks ? h("Column", { tw: "border-t border-border px-4 py-2" }, T(isRemainingMode() ? t(lang, "竖线表示本周期剩余时间比例", "Ticks show the share of time left in each cycle.") : t(lang, "竖线表示本周期已过去的时间比例", "Ticks show the share of time elapsed in each cycle."), { tw: "text-[11px] text-textMuted" })) : null) : h("Column", { tw: "pt-1 pb-2 min-w-0" }, T(t(lang, "连接方法", "How to connect"), { tw: "px-4 pt-1 pb-1.5 text-[11px] font-medium text-textMuted" }), ...unconnectedBuiltins.map((item) => connectGuideRow(item, lang)), canAddRelays ? h("Column", { tw: "pt-2.5 min-w-0" }, divider(), h("Box", {
 			tw: "px-2 pt-2.5 min-w-0",
 			fillWidth: true
 		}, h("ButtonBase", {
@@ -3882,15 +3899,21 @@ function trayView(lang) {
 		}).join("\n"),
 		menu: [
 			...canAddRelays ? [{
+				id: "add-relay",
+				icon: ICON_NAMES.plus,
 				label: t(lang, "添加中转站", "Add relay"),
 				onClick: openAddRelay
 			}] : [],
 			{
+				id: "show-remaining",
+				icon: "ri:wallet-3-line",
 				label: t(lang, "显示余额（剩余）", "Show remaining balance"),
 				checked: isRemainingMode(),
 				onClick: toggleDisplayMode
 			},
 			...shown.some((item) => Boolean(urlOf(item))) ? [{ separator: true }, ...shown.filter((item) => Boolean(urlOf(item))).map((item) => ({
+				id: `open-${item.id}`,
+				icon: ICON_NAMES.external,
 				label: item.name,
 				onClick: () => $metrix.openURL(urlOf(item))
 			}))] : []

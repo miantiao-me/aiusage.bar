@@ -14,6 +14,7 @@ import {
   RELAY_TYPES,
 } from "./relay.ts";
 import { brandSvg, type BrandId } from "./shared/brands.ts";
+import { ICON_NAMES } from "./shared/icons.ts";
 import {
   actionButton,
   clock,
@@ -109,6 +110,11 @@ const RELAY_ICONS: Record<RelayType, IconName> = {
 };
 
 const PANEL_WIDTH = 380;
+const PANEL_HEIGHT = 520;
+// Four two-window groups share the 321 DIP below the toolbar, summary and quota header.
+const PROVIDER_HEADER_HEIGHT = 30;
+const QUOTA_ROW_HEIGHT = 22;
+const PROVIDER_PADDING = [2, 0, 3, 0];
 const SUBMENU_WIDTH = 356;
 const LOOK = { light: "white", dark: "vantablack" };
 const MARK = iconSvg("speed");
@@ -689,7 +695,8 @@ function quotaRow(item: ProviderUsage, window: Window, lang: Lang): VNode {
   return h(
     "Row",
     {
-      tw: "h-[26px] items-center gap-2 px-4 min-w-0",
+      height: QUOTA_ROW_HEIGHT,
+      tw: "items-center gap-2 px-4 min-w-0",
       tooltip: [windowLabel(window, lang), windowTooltip(item, window, lang)]
         .filter(Boolean)
         .join(" · "),
@@ -1285,7 +1292,7 @@ export function detailSubmenu(item: ProviderUsage, lang: Lang): VNode {
 function renderDetailFallback(item: ProviderUsage, selectedKey: string, lang: Lang): VNode {
   return panel(
     PANEL_WIDTH,
-    null,
+    PANEL_HEIGHT,
     LOOK,
     [
       detailHeader(item, lang, true),
@@ -1403,7 +1410,8 @@ function detailTrigger(
     focusRingOffset: -2,
     ...(tooltip && !canSubmenu ? { tooltip } : {}),
     ...(contextMenu ? { contextMenu } : {}),
-    tw: "w-full px-2 py-1.5 rounded-md cursor-pointer hover:bg-text/5 active:bg-text/15 focus-visible:bg-text/10",
+    height: PROVIDER_HEADER_HEIGHT,
+    tw: "w-full justify-center px-2 rounded-md cursor-pointer hover:bg-text/5 active:bg-text/15 focus-visible:bg-text/10",
   };
   return canSubmenu
     ? h(
@@ -1478,7 +1486,8 @@ function providerBlock(item: ProviderUsage, lang: Lang): VNode {
     "Column",
     {
       key: `provider-block:${item.id}`,
-      tw: "pt-1.5 pb-2 min-w-0",
+      padding: PROVIDER_PADDING,
+      tw: "min-w-0",
     },
     providerHeader(item, lang),
     ...windows.slice(0, limit).map((window) => quotaRow(item, window, lang)),
@@ -1524,17 +1533,17 @@ function skeletonBlock(): VNode {
       divider(0),
       h(
         "Column",
-        { key: item.id, tw: "px-4 pt-1.5 pb-2 min-w-0" },
+        { key: item.id, padding: PROVIDER_PADDING, tw: "min-w-0" },
         h(
           "Row",
-          { tw: "items-center h-[30px] gap-2" },
+          { height: PROVIDER_HEADER_HEIGHT, tw: "items-center px-4 gap-2" },
           providerIcon(item, 16),
           T(item.name, { tw: "text-[13px] font-semibold" }),
         ),
         ...[0, 1].map((row) =>
           h(
             "Row",
-            { key: String(row), tw: "h-[26px] items-center gap-2" },
+            { key: String(row), height: QUOTA_ROW_HEIGHT, tw: "items-center px-4 gap-2" },
             bone(62),
             bone("full"),
             bone(36),
@@ -1603,7 +1612,7 @@ function renderRelayForm(lang: Lang): VNode {
   const typeLabel = t(lang, "类型", "Type");
   return panel(
     PANEL_WIDTH,
-    isNewApi ? 530 : 470,
+    PANEL_HEIGHT,
     LOOK,
     [
       topbar(
@@ -1766,11 +1775,9 @@ export function renderPanel(lang: Lang): VNode {
   const blocks = shown.flatMap((item) => [divider(0), providerBlock(item, lang)]);
   const hasTicks = shown.some((item) => item.windows.some((window) => paceTick(window) !== null));
 
-  // Omit explicit preferredHeight so Metrix.Bar's native FitContent sizes the
-  // flyout precisely across macOS, Windows, and Linux fonts (scrolling past 640 DIP).
   return panel(
     PANEL_WIDTH,
-    null,
+    PANEL_HEIGHT,
     LOOK,
     [
       topbar(
@@ -1806,11 +1813,11 @@ export function renderPanel(lang: Lang): VNode {
         Icon("speed", 16, "text"),
       ),
       divider(0),
-      initialLoading || shown.length ? quotaSummary(lang, initialLoading) : null,
-      initialLoading || shown.length ? quotaHeader(lang) : null,
       h(
         "Scroll",
         { tw: "grow min-h-0 w-full" },
+        initialLoading || shown.length ? quotaSummary(lang, initialLoading) : null,
+        initialLoading || shown.length ? quotaHeader(lang) : null,
         initialLoading
           ? skeletonBlock()
           : shown.length
@@ -2150,9 +2157,18 @@ export function trayView(lang: Lang) {
       .join("\n"),
     menu: [
       ...(canAddRelays
-        ? [{ label: t(lang, "添加中转站", "Add relay"), onClick: openAddRelay }]
+        ? [
+            {
+              id: "add-relay",
+              icon: ICON_NAMES.plus,
+              label: t(lang, "添加中转站", "Add relay"),
+              onClick: openAddRelay,
+            },
+          ]
         : []),
       {
+        id: "show-remaining",
+        icon: "ri:wallet-3-line",
         label: t(lang, "显示余额（剩余）", "Show remaining balance"),
         checked: isRemainingMode(),
         onClick: toggleDisplayMode,
@@ -2163,6 +2179,8 @@ export function trayView(lang: Lang) {
             ...shown
               .filter((item) => Boolean(urlOf(item)))
               .map((item) => ({
+                id: `open-${item.id}`,
+                icon: ICON_NAMES.external,
                 label: item.name,
                 onClick: () => $metrix.openURL(urlOf(item)!),
               })),

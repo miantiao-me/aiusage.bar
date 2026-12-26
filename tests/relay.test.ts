@@ -276,6 +276,7 @@ test("edits relays with masked credentials, keyboard submission and explicit del
   (control("relay-type").props!.onChange as (index: number) => void)(1);
   assert.equal(control("relay-path").props?.value, "/api/user/self");
   assert.ok(control("relay-user-id"));
+  assert.equal(renderPanel("zh").props?.preferredHeight, panel.props?.preferredHeight);
   await capture("aiusage-edit", renderPanel("en"));
   await capture("aiusage-edit-zh", renderPanel("zh"));
   let requests = 0;
